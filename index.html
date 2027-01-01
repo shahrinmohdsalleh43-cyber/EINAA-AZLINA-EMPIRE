@@ -141,19 +141,22 @@ const today=s=>new Date(s.t).toDateString()===new Date($("tarikh").value+"T00:00
 const mine=all.filter(s=>s.k===k);$("sum").textContent=rm(add(mine.filter(today)));
 const R=$("report");R.textContent="";
 if(!$("close").contains(document.activeElement)||stockToo)closeView(all.filter(x=>!x.void&&x.k===k&&today(x)),k);
-if(role!=="pekerja"){const good=all.filter(x=>!x.void),day=good.filter(today),month=good.filter(x=>new Date(x.t).toLocaleDateString("sv").slice(0,7)===$("tarikh").value.slice(0,7));
-const pay=["Cash","DuitNow QR","Online Transfer"].map(c=>c+": "+rm(add(day.filter(x=>x.c===c))));
-const q={};month.forEach(x=>x.items.forEach(i=>q[i.n]=(q[i.n]||0)+i.q));
-const top=Object.entries(q).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,v],i)=>(i+1)+". "+n+" ("+v+" helai)");
-const low=live().filter(([,p])=>stk(p)[k]<=3).map(([,p])=>p.n+" ("+stk(p)[k]+")");
-const sec=[["Bayaran pada tarikh ini (semua kedai)",pay],["5 paling laris bulan ini",top.length?top:["Belum ada jualan"]],["Stok rendah di "+kname(k)+" (3 ke bawah): "+low.length,low.length?low:["Tiada"]]];
-const iso=t=>new Date(t).toLocaleDateString("sv"),sel=$("tarikh").value,w=new Date(sel+"T00:00");w.setDate(w.getDate()-(w.getDay()+6)%7);const w1=iso(w);w.setDate(w.getDate()+6);const w2=iso(w);
-[["Jualan mingguan ("+w1+" hingga "+w2+")",d=>d>=w1&&d<=w2],["Jualan bulanan ("+sel.slice(0,7)+")",d=>d.startsWith(sel.slice(0,7))],["Jualan tahunan ("+sel.slice(0,4)+")",d=>d.startsWith(sel.slice(0,4))]].forEach(([h,f],i)=>{const a=good.filter(x=>f(iso(x.t)));
-sec.splice(1+i,0,[h,["Jumlah: "+rm(add(a))+" ("+a.length+" transaksi)",...[0,1,2,3].map(n=>kname(n)+": "+rm(add(a.filter(x=>x.k===n)))),...["Cash","DuitNow QR","Online Transfer"].map(c=>c+": "+rm(add(a.filter(x=>x.c===c))))]])});
-if(!gen)sec.splice(1,3);
-const jana=el("button",gen?"Tutup laporan jualan":"Jana laporan mingguan, bulanan, tahunan",R);jana.className="go";jana.onclick=()=>{gen=!gen;draw(false)};
+if(role!=="pekerja"){const good=all.filter(x=>!x.void),iso=t=>new Date(t).toLocaleDateString("sv"),sel=$("tarikh").value;
+const w=new Date(sel+"T00:00");w.setDate(w.getDate()-(w.getDay()+6)%7);const w1=iso(w);w.setDate(w.getDate()+6);const w2=iso(w);
+const view=gen||"h",bar=el("div",null,R);bar.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
+[["h","Harian"],["m","Mingguan"],["b","Bulanan"],["t","Tahunan"],["s","Stok"]].forEach(([v,n])=>{const x=el("button",n,bar);x.style.cssText="width:auto;flex:1 1 28%";if(v===view){x.className="go";x.style.margin="0"}x.onclick=()=>{gen=v;draw(false)}});
+let title,sec;
+if(view==="s"){const list=live().map(([,p])=>[p.n,stk(p)[k]]).sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]));
+title="Laporan stok "+kname(k);
+sec=[["Jumlah stok: "+list.reduce((s,x)=>s+x[1],0)+" helai ("+list.length+" produk)",list.map(([n,v])=>v+" - "+n)]]}
+else{const[label,f]={h:["Harian ("+sel+")",d=>d===sel],m:["Mingguan ("+w1+" hingga "+w2+")",d=>d>=w1&&d<=w2],b:["Bulanan ("+sel.slice(0,7)+")",d=>d.startsWith(sel.slice(0,7))],t:["Tahunan ("+sel.slice(0,4)+")",d=>d.startsWith(sel.slice(0,4))]}[view];
+const a=good.filter(x=>f(iso(x.t))),q={};a.forEach(x=>x.items.forEach(i=>q[i.n]=(q[i.n]||0)+i.q));
+const sold=Object.entries(q).sort((x,y)=>y[1]-x[1]).map(([n,v],i)=>(i+1)+". "+n+" ("+v+" helai)");
+title="Laporan "+label;
+sec=[["Jumlah",[rm(add(a))+" ("+a.length+" transaksi)"]],["Ikut kedai",[0,1,2,3].map(n=>kname(n)+": "+rm(add(a.filter(x=>x.k===n))))],["Ikut bayaran",["Cash","DuitNow QR","Online Transfer"].map(c=>c+": "+rm(add(a.filter(x=>x.c===c))))],["Barang terjual (paling laris dahulu)",sold.length?sold:["Belum ada jualan"]]]}
+el("h2",title,R);
 sec.forEach(([h,l])=>{el("h3",h,R);l.forEach(t=>el("div",t,R))});
-const text="Ringkasan "+$("tarikh").value+"\n"+[0,1,2,3].map(i=>kname(i)+": "+rm(add(day.filter(x=>x.k===i)))).join("\n")+"\n\n"+sec.map(([h,l])=>h+"\n"+l.join("\n")).join("\n\n");
+const text=title+"\n\n"+sec.map(([h,l])=>h+"\n"+l.join("\n")).join("\n\n");
 const b=el("button","Salin ringkasan (untuk WhatsApp)",R);b.className="go";b.onclick=async()=>{try{await navigator.clipboard.writeText(text);say("Ringkasan disalin.")}catch(e){const t=el("textarea",null,R);t.value=text;t.rows=8;t.style.width="100%";t.select();say("Salin teks di bawah butang.")}}}
 if(role!=="pekerja")[0,1,2,3].forEach(i=>{const a=all.filter(s=>s.k===i),d=el("div",kname(i)+": "+rm(add(a.filter(today)))+" pada tarikh ini, "+rm(add(a))+" keseluruhan",R);d.className="item"});
 const rows=role==="pekerja"?mine.filter(today):mine;el("h3","Transaksi "+kname(k),R);if(!rows.length)el("div","Belum ada transaksi.",R);
