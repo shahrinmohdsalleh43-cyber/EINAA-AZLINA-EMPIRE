@@ -196,7 +196,7 @@ c.toBlob(async blob=>{const file=new File([blob],"resit-"+s.t+".png",{type:"imag
 try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==="AbortError")return}
 const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);say("Resit dimuat turun.")})}
 $("out").addEventListener("click",()=>$("rlast").hidden=true);
-const RADIUS=150;
+const RADIUS=50,KETEPATAN=50;
 const jauh=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2),y=Math.sin((b.lng-a.lng)*r/2);return 12742000*Math.asin(Math.sqrt(x*x+Math.cos(a.lat*r)*Math.cos(b.lat*r)*y*y))};
 const gps=()=>new Promise((ok,no)=>{if(!navigator.geolocation){no();return}say("Mencari lokasi…");navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),no,{enableHighAccuracy:true,timeout:15000,maximumAge:0})});
 const jam=t=>new Date(t).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"});
@@ -205,14 +205,14 @@ const terbuka=id=>rekod().filter(([,r])=>r.who===id&&!r.out&&Date.now()-r.in<18*
 async function clock(k){const who=me,nama=staff()[me].n,lok=K.lokasi?.list?.[k];
 if(!lok){say("Lokasi kedai belum ditetapkan. Minta Admin tetapkan dahulu.");return}
 let pos;try{pos=await gps()}catch(e){say("GPS gagal. Hidupkan Lokasi dan benarkan pelayar guna lokasi.");return}
-if(pos.acc>RADIUS){say("Isyarat GPS lemah. Rapat ke pintu atau tingkap dan cuba lagi.");return}
+if(pos.acc>KETEPATAN){say("Isyarat GPS lemah. Rapat ke pintu atau tingkap dan cuba lagi.");return}
 const d=Math.round(jauh(pos,lok));if(d>RADIUS){say("Anda "+d+" m dari kedai. Mesti dalam "+RADIUS+" m.");return}
 const o=terbuka(who);
 await tryd(()=>o?save("kedai",o[0],{...o[1],out:Date.now(),outD:d}):save("kedai","hadir_"+Date.now()+"_"+who,{who,n:nama,k,in:Date.now(),inD:d}),o?"Clock Out berjaya.":"Clock In berjaya.")}
 function hadir(k){const B=$("hadir");B.textContent="";
 if(role==="pekerja"){const o=terbuka(me);el("div",o?"Clock In pada "+jam(o[1].in):"Belum Clock In.",B);const b=el("button",o?"Clock Out":"Clock In",B);b.className="go";b.onclick=async()=>{b.disabled=true;await clock(k);b.disabled=false};el("div","Lokasi diambil hanya apabila butang ini ditekan.",B);return}
 const b=el("button",(K.lokasi?.list?.[k]?"Kemas kini":"Tetapkan")+" lokasi "+kname(k),B);b.onclick=async()=>{let pos;try{pos=await gps()}catch(e){say("GPS gagal. Benarkan akses lokasi.");return}
-if(pos.acc>RADIUS){say("Isyarat GPS lemah. Cuba lagi.");return}tryd(()=>save("kedai","lokasi",{list:{...K.lokasi?.list,[k]:{lat:pos.lat,lng:pos.lng}}}),"Lokasi kedai disimpan.")};
+if(pos.acc>KETEPATAN){say("Isyarat GPS lemah. Cuba lagi.");return}tryd(()=>save("kedai","lokasi",{list:{...K.lokasi?.list,[k]:{lat:pos.lat,lng:pos.lng}}}),"Lokasi kedai disimpan.")};
 el("div","Tekan semasa anda berada di dalam kedai.",B);
 const L=rekod().map(x=>x[1]).filter(r=>r.k===k&&new Date(r.in).toLocaleDateString("sv")===$("tarikh").value).sort((a,b)=>a.in-b.in);
 el("h3","Kehadiran pada tarikh ini",B);if(!L.length)el("div","Tiada rekod.",B);
