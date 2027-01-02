@@ -213,7 +213,7 @@ async function clock(k){const who=me,nama=staff()[me].n,d=await semak(k);if(d===
 await tryd(()=>o?save("kedai",o[0],{...o[1],rehat:tutup(o[1],Date.now()),out:Date.now(),outD:d}):save("kedai","hadir_"+Date.now()+"_"+who,{who,n:nama,k,in:Date.now(),inD:d}),o?"Clock Out berjaya.":"Clock In berjaya.")}
 async function keluar(sebab){const o=terbuka(me);if(!o||diluar(o[1]))return;
 await tryd(()=>save("kedai",o[0],{...o[1],rehat:[...(o[1].rehat||[]),{s:sebab,a:Date.now()}]}),"Direkod: keluar ("+sebab+").")}
-async function kembali(k){if(await semak(k)===null)return;const o=terbuka(me);if(!o)return;
+async function kembali(k){const o=terbuka(me);if(!o)return;
 await tryd(()=>save("kedai",o[0],{...o[1],rehat:tutup(o[1],Date.now())}),"Selamat kembali.")}
 let audio=null,dengar=null,bil=0;
 function bunyi(){bil++;if(!audio)return;audio.resume();[0,.3,.6].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain(),s=audio.currentTime+t;o.frequency.value=880;g.gain.value=.5;o.connect(g);g.connect(audio.destination);o.start(s);o.stop(s+.2)});navigator.vibrate?.([200,100,200])}
@@ -225,7 +225,7 @@ if(baru.length){bunyi();say(baru.map(([,r,x])=>r.n+" keluar: "+x.s+" ("+kname(r.
 function hadir(k){amaran();const B=$("hadir");B.textContent="";
 if(role==="pekerja"){const o=terbuka(me);el("div",o?"Clock In pada "+jam(o[1].in):"Belum Clock In.",B);const b=el("button",o?"Clock Out":"Clock In",B);b.className="go";b.onclick=async()=>{b.disabled=true;await clock(k);b.disabled=false};if(o){const x=diluar(o[1]);if(x){el("div","Sedang keluar: "+x.s+" sejak "+jam(x.a),B);const m=el("button","Kembali ke kedai",B);m.className="go";m.onclick=async()=>{m.disabled=true;await kembali(k);m.disabled=false}}
 else [["Sembahyang","Keluar Sembahyang"],["Tandas","Pergi Tandas"],["Urusan","Tinggalkan Kedai Sebentar"]].forEach(([s,n])=>{const m=el("button",n,B);m.style.cssText="width:100%;margin-top:8px";m.onclick=()=>keluar(s)})}
-el("div","Lokasi disemak semasa Clock In, Clock Out dan Kembali.",B);return}
+el("div","Lokasi disemak semasa Clock In dan Clock Out sahaja.",B);return}
 const b=el("button",(K.lokasi?.list?.[k]?"Kemas kini":"Tetapkan")+" lokasi "+kname(k),B);b.onclick=async()=>{let pos;try{pos=await gps()}catch(e){say("GPS gagal. Benarkan akses lokasi.");return}
 if(pos.acc>KETEPATAN){say("Isyarat GPS lemah. Cuba lagi.");return}tryd(()=>save("kedai","lokasi",{list:{...K.lokasi?.list,[k]:{lat:pos.lat,lng:pos.lng}}}),"Lokasi kedai disimpan.")};
 el("div","Tekan semasa anda berada di dalam kedai.",B);
