@@ -28,6 +28,7 @@ button[aria-pressed=true]{border:2px solid var(--acc);font-weight:700}
 <div class="row"><select id="shop" aria-label="Kedai"></select><button id="out" style="width:auto">Keluar</button></div>
 <label>Tarikh<input type="date" id="tarikh"></label>
 <div>Jualan pada tarikh ini<div class="big" id="sum"></div></div>
+<details id="hadirbox" class="item"><summary style="font-weight:700;padding:6px 0">Kehadiran (Clock In / Out)</summary><div id="hadir"></div></details>
 <div class="row"><button data-t="sales">Jualan</button><button data-t="stock">Stok</button><button data-t="report">Laporan</button><button data-t="staff">Staf</button><button data-t="close">Tutup</button></div>
 <section id="sales">
 <label>Cari produk<input id="cari" type="search" placeholder="Taip nama, cth: belang" autocomplete="off"></label><div id="hasil" aria-live="polite"></div><label>Produk<select id="prod"></select></label>
@@ -132,7 +133,7 @@ tryd(()=>save("kedai",key,{float:+f.value,counted:+c.value,cash,qr,tf,who:staff(
 if(old){const text="Tutup kaunter "+kname(k)+" "+date+"\nCash: "+rm(cash)+"\nDuitNow QR: "+rm(qr)+"\nOnline Transfer: "+rm(tf)+"\nJumlah: "+rm(cash+qr+tf)+"\nModal: "+rm(old.float)+"\nTunai dikira: "+rm(old.counted)+"\n"+out.textContent+"\nOleh: "+old.who;
 el("button","Salin laporan",B).onclick=async()=>{try{await navigator.clipboard.writeText(text);say("Laporan disalin.")}catch(e){const t=el("textarea",null,B);t.value=text;t.rows=9;t.style.width="100%";t.select();say("Salin teks di bawah.")}}}}
 function draw(stockToo=true){loginList();if(role==="pekerja"&&(!staff()[me]||staff()[me].block||staff()[me].k==null)){logout();say("Akses anda ditutup. Hubungi admin atau EINAA AZLINA EMPIRE.");return}
-if(!role)return;if(!$("staff").contains(document.activeElement)||stockToo)staffView();const lock=role==="pekerja",sel=lock?""+staff()[me].k:$("shop").value||"0",k=+sel,cur=$("prod").value;
+if(!role)return;if(!$("staff").contains(document.activeElement)||stockToo)staffView();const lock=role==="pekerja",sel=lock?""+staff()[me].k:$("shop").value||"0",k=+sel,cur=$("prod").value;hadir(k);
 if(lock&&$("shop").value&&$("shop").value!==sel)cart=[];$("shop").disabled=lock;
 $("shop").textContent="";[0,1,2,3].forEach(i=>el("option",kname(i),$("shop")).value=i);$("shop").value=sel;
 $("prod").textContent="";const cari=$("cari").value.toLowerCase().split(" ").filter(Boolean),padan=p=>cari.every(c=>(p.n+" "+jenis(p)).toLowerCase().includes(c));let jumpa=0;
@@ -195,6 +196,27 @@ c.toBlob(async blob=>{const file=new File([blob],"resit-"+s.t+".png",{type:"imag
 try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==="AbortError")return}
 const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);say("Resit dimuat turun.")})}
 $("out").addEventListener("click",()=>$("rlast").hidden=true);
+const RADIUS=150;
+const jauh=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2),y=Math.sin((b.lng-a.lng)*r/2);return 12742000*Math.asin(Math.sqrt(x*x+Math.cos(a.lat*r)*Math.cos(b.lat*r)*y*y))};
+const gps=()=>new Promise((ok,no)=>{if(!navigator.geolocation){no();return}say("Mencari lokasi…");navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),no,{enableHighAccuracy:true,timeout:15000,maximumAge:0})});
+const jam=t=>new Date(t).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"});
+const rekod=()=>Object.entries(K).filter(([id])=>id.startsWith("hadir_"));
+const terbuka=id=>rekod().filter(([,r])=>r.who===id&&!r.out&&Date.now()-r.in<18*36e5).sort((a,b)=>b[1].in-a[1].in)[0];
+async function clock(k){const who=me,nama=staff()[me].n,lok=K.lokasi?.list?.[k];
+if(!lok){say("Lokasi kedai belum ditetapkan. Minta Admin tetapkan dahulu.");return}
+let pos;try{pos=await gps()}catch(e){say("GPS gagal. Hidupkan Lokasi dan benarkan pelayar guna lokasi.");return}
+if(pos.acc>RADIUS){say("Isyarat GPS lemah. Rapat ke pintu atau tingkap dan cuba lagi.");return}
+const d=Math.round(jauh(pos,lok));if(d>RADIUS){say("Anda "+d+" m dari kedai. Mesti dalam "+RADIUS+" m.");return}
+const o=terbuka(who);
+await tryd(()=>o?save("kedai",o[0],{...o[1],out:Date.now(),outD:d}):save("kedai","hadir_"+Date.now()+"_"+who,{who,n:nama,k,in:Date.now(),inD:d}),o?"Clock Out berjaya.":"Clock In berjaya.")}
+function hadir(k){const B=$("hadir");B.textContent="";
+if(role==="pekerja"){const o=terbuka(me);el("div",o?"Clock In pada "+jam(o[1].in):"Belum Clock In.",B);const b=el("button",o?"Clock Out":"Clock In",B);b.className="go";b.onclick=async()=>{b.disabled=true;await clock(k);b.disabled=false};el("div","Lokasi diambil hanya apabila butang ini ditekan.",B);return}
+const b=el("button",(K.lokasi?.list?.[k]?"Kemas kini":"Tetapkan")+" lokasi "+kname(k),B);b.onclick=async()=>{let pos;try{pos=await gps()}catch(e){say("GPS gagal. Benarkan akses lokasi.");return}
+if(pos.acc>RADIUS){say("Isyarat GPS lemah. Cuba lagi.");return}tryd(()=>save("kedai","lokasi",{list:{...K.lokasi?.list,[k]:{lat:pos.lat,lng:pos.lng}}}),"Lokasi kedai disimpan.")};
+el("div","Tekan semasa anda berada di dalam kedai.",B);
+const L=rekod().map(x=>x[1]).filter(r=>r.k===k&&new Date(r.in).toLocaleDateString("sv")===$("tarikh").value).sort((a,b)=>a.in-b.in);
+el("h3","Kehadiran pada tarikh ini",B);if(!L.length)el("div","Tiada rekod.",B);
+L.forEach(r=>el("div",r.n+": "+jam(r.in)+" - "+(r.out?jam(r.out)+" ("+((r.out-r.in)/36e5).toFixed(1)+" jam)":"belum Clock Out"),B))}
 $("addcart").onclick=()=>{$("rlast").hidden=true;const id=$("prod").value,p=prods()[id],q=+$("qty").value;if(!p)return;
 if(!p.h){say("Harga belum diisi. Minta admin isi harga.");return}
 const had=cart.find(c=>c.id===id);
