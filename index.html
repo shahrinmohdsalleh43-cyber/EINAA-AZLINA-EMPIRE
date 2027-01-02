@@ -18,6 +18,7 @@ button[aria-pressed=true]{border:2px solid var(--acc);font-weight:700}
 .big{font-size:24px;font-weight:700}.item{border-bottom:1px solid var(--line);padding:10px 0}
 #msg{color:var(--acc);min-height:22px}[hidden]{display:none!important}
 #tabs{flex-wrap:wrap}#tabs button{flex:1 1 30%;width:auto}
+#out{flex:none}#shop{min-width:0;flex:1}
 </style></head><body>
 <h1>Smart Sales</h1>
 <div id="msg" role="status">Memuatkan…</div>
@@ -26,10 +27,11 @@ button[aria-pressed=true]{border:2px solid var(--acc);font-weight:700}
 <label id="wl" hidden>Nama staf<select id="who"></select></label>
 <label>PIN<input id="pin" type="password" inputmode="numeric" maxlength="4"></label><button class="go" id="in" disabled>Masuk</button></div>
 <div id="app" hidden>
+<div class="row" id="tabs"><button data-t="sales">Jualan</button><button data-t="hadirbox">Kehadiran</button><button data-t="stock">Stok</button><button data-t="report">Laporan</button><button data-t="staff">Staf</button><button data-t="close">Tutup</button></div>
 <div class="row"><select id="shop" aria-label="Kedai"></select><button id="out" style="width:auto">Keluar</button></div>
 <label>Tarikh<input type="date" id="tarikh"></label>
 <div>Jualan pada tarikh ini<div class="big" id="sum"></div></div>
-<div class="row" id="tabs"><button data-t="sales">Jualan</button><button data-t="hadirbox">Kehadiran</button><button data-t="stock">Stok</button><button data-t="report">Laporan</button><button data-t="staff">Staf</button><button data-t="close">Tutup</button></div>
+
 <section id="hadirbox" hidden><div id="hadir"></div></section>
 <section id="sales">
 <label>Cari produk<input id="cari" type="search" placeholder="Taip nama, cth: belang" autocomplete="off"></label><div id="hasil" aria-live="polite"></div><label>Produk<select id="prod"></select></label>
